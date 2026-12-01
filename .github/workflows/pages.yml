@@ -28,10 +28,13 @@ jobs:
       - name: Prepare site
         run: mkdir -p public && cp index.html public/
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: public
 
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Deployed to
+        run: echo "Deployed to: ${{ steps.deployment.outputs.page_url }}"
