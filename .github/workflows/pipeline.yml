@@ -1,0 +1,55 @@
+name: Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint HTML
+        run: npx --yes html-validate@8 index.html
+
+      - name: Smoke test container
+        if: always()
+        run: |
+          docker build -t ci-smoke:latest .
+          docker run -d --name smoke -p 8080:80 ci-smoke:latest
+          sleep 2
+          set +e
+          curl -fsS http://localhost:8080/ | grep -q "MrKentAkNFSmiths"
+          rc=$?
+          set -e
+          echo "grep exit code: $rc"
+          if [ $rc -ne 0 ]; then
+            echo "FAIL: page does not contain required markers"
+            docker rm -f smoke
+            exit 1
+          fi
+          echo "OK: page served by container and contains required markers"
+          docker rm -f smoke
+
+  release:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Build and push
+        run: |
+          IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]'):latest"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "Pushed $IMAGE"
