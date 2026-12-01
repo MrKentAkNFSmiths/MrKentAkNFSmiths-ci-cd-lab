@@ -35,6 +35,3 @@ jobs:
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-      - name: Deployed to
-        run: echo "Deployed to: ${{ steps.deployment.outputs.page_url }}"
