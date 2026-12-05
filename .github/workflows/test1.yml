@@ -1,0 +1,15 @@
+name: "test1"
+
+on:
+  push:
+
+jobs:
+  Http-linter:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: test-http
+      run: npx --yes html-validate@8 index.html
+
+
